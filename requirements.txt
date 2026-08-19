@@ -1,0 +1,39 @@
+# ---- Web / API ----
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.8.0
+pydantic-settings>=2.4.0
+python-dotenv>=1.0.1
+httpx>=0.27.0
+websockets>=12.0
+python-multipart>=0.0.9
+
+# ---- AI ----
+openai>=1.40.0          # NVIDIA's endpoint is OpenAI-compatible
+langgraph>=0.2.0        # agent graph; pulls langchain-core itself
+
+# ---- Desktop automation ----
+# Window handling goes through pywin32 and uiautomation directly rather than
+# pygetwindow: Nexus needs handles and UIA trees, not just titles.
+pyautogui>=0.9.54
+pywin32>=306; sys_platform == "win32"
+uiautomation>=2.0.20; sys_platform == "win32"
+psutil>=6.0.0
+
+# ---- Screen observation ----
+mss>=9.0.1
+Pillow>=10.4.0
+opencv-python>=4.10.0
+numpy>=1.26.0
+
+# ---- Browser automation ----
+playwright>=1.46.0
+
+# ---- Voice ----
+pyttsx3>=2.90
+sounddevice>=0.4.7
+
+# ---- Testing and lint ----
+pytest>=8.3.0
+pytest-asyncio>=0.24.0
+pyflakes>=3.2.0         # scripts/lint.py; part of the build gate

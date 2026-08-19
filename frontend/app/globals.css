@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Nexus design tokens (phase 9.14).
+
+   Semantic names, not colour names: a component asks for `--surface` or
+   `--text-secondary`, never for "slate-400". Restyling then happens here rather
+   than across forty components, and a token that is wrong is wrong in one
+   place. The Tailwind palette still exists for the raw values these reference.
+   --------------------------------------------------------------------------- */
+:root {
+  color-scheme: dark;
+
+  --background: #05070d;
+  --surface: rgba(13, 17, 28, 0.6);
+  --surface-elevated: rgba(20, 26, 40, 0.85);
+  --surface-sunken: rgba(5, 7, 13, 0.7);
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent: #4da6ff;
+  --accent-dim: #2b7fd4;
+  --accent-contrast: #05070d;
+
+  --success: #3ddc97;
+  --warning: #ffb454;
+  --error: #ff6b6b;
+  --security: #b78cff;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+
+  --focus-ring: 0 0 0 2px rgba(77, 166, 255, 0.55);
+  --motion-fast: 120ms;
+  --motion: 200ms;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* 9.15 — respect the OS setting. Framer Motion reads this too, but CSS
+   transitions would otherwise keep animating for someone who asked them not to. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 9.15 — a visible focus ring everywhere, including for components that forget
+   to ask for one. Keyboard users are the ones who cannot see where they are. */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Skip link: the first tab stop on the page, hidden until it is focused. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: top var(--motion-fast);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+body {
+  @apply bg-void-950 text-slate-200 antialiased;
+  background-image: radial-gradient(
+      ellipse 80% 60% at 50% -10%,
+      rgba(77, 166, 255, 0.09),
+      transparent 60%
+    ),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(61, 220, 151, 0.05), transparent 60%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  .glass {
+    @apply border border-white/[0.07] bg-void-900/60 shadow-glass backdrop-blur-xl;
+  }
+
+  .glass-soft {
+    @apply border border-white/[0.05] bg-void-850/40 backdrop-blur-md;
+  }
+
+  .panel-title {
+    @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500;
+  }
+
+  .focus-ring {
+    @apply outline-none ring-cortex/50 focus-visible:ring-2;
+  }
+
+  /* Token-driven equivalents, for components written against the design system
+     rather than against the Tailwind palette. */
+  .surface {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(16px);
+  }
+
+  .surface-elevated {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(20px);
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-slate-600/40;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}

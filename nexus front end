@@ -1,0 +1,281 @@
+"""
+Generate a PDF containing all Nexus frontend source code.
+Uses only the Python standard library + a lightweight approach via html→pdf.
+Falls back to a plain-text PDF if weasyprint is not available.
+"""
+
+import os
+import html
+from pathlib import Path
+from datetime import datetime
+
+FRONTEND = Path(r"D:\nexus\frontend")
+OUTPUT = Path(r"D:\nexus\nexus_frontend_code.pdf")
+
+# Ordered list of source directories and their glob patterns
+SOURCE_DIRS = [
+    # Config files at root
+    (FRONTEND, ["package.json", "next.config.js", "tsconfig.json", "tailwind.config.ts", "postcss.config.js"]),
+]
+
+# Directories to recurse
+RECURSE_DIRS = [
+    FRONTEND / "app",
+    FRONTEND / "components",
+    FRONTEND / "hooks",
+    FRONTEND / "lib",
+    FRONTEND / "stores",
+    FRONTEND / "types",
+]
+
+EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".css", ".json"}
+
+
+def collect_files():
+    """Collect all source files in display order."""
+    files = []
+
+    # Root config files (specific order)
+    for _, names in SOURCE_DIRS:
+        for name in names:
+            p = FRONTEND / name
+            if p.exists():
+                files.append(p)
+
+    # Recurse source directories
+    for d in RECURSE_DIRS:
+        if not d.exists():
+            continue
+        for f in sorted(d.rglob("*")):
+            if f.is_file() and f.suffix in EXTENSIONS:
+                files.append(f)
+
+    return files
+
+
+def lang_for(path: Path) -> str:
+    m = {
+        ".ts": "typescript", ".tsx": "tsx", ".js": "javascript",
+        ".jsx": "jsx", ".css": "css", ".json": "json",
+    }
+    return m.get(path.suffix, "text")
+
+
+def generate_html(files):
+    """Build a single HTML document with all source files."""
+    parts = []
+    parts.append("""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Nexus Frontend — Complete Source Code</title>
+<style>
+@page {
+    size: A4;
+    margin: 1.5cm 1.2cm;
+    @bottom-center { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #666; }
+}
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 9pt;
+    line-height: 1.45;
+    color: #1a1a1a;
+    margin: 0;
+    padding: 0;
+}
+h1 {
+    text-align: center;
+    font-size: 22pt;
+    margin-top: 2cm;
+    margin-bottom: 0.3cm;
+    color: #0a0e18;
+}
+.subtitle {
+    text-align: center;
+    font-size: 10pt;
+    color: #666;
+    margin-bottom: 1cm;
+}
+.toc {
+    page-break-after: always;
+    padding: 0 1cm;
+}
+.toc h2 { font-size: 14pt; margin-bottom: 0.5cm; }
+.toc-entry {
+    font-family: monospace;
+    font-size: 9pt;
+    padding: 2px 0;
+    color: #333;
+}
+.toc-section {
+    font-weight: bold;
+    font-size: 10pt;
+    margin-top: 0.4cm;
+    color: #0a0e18;
+}
+.file-section {
+    page-break-before: always;
+    margin-top: 0;
+}
+.file-section:first-of-type {
+    page-break-before: avoid;
+}
+.file-header {
+    background: #0a0e18;
+    color: #4da6ff;
+    padding: 6px 12px;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 9pt;
+    font-weight: bold;
+    border-radius: 4px 4px 0 0;
+    margin-bottom: 0;
+}
+.file-meta {
+    background: #141a2b;
+    color: #94a3b8;
+    padding: 3px 12px;
+    font-family: monospace;
+    font-size: 7.5pt;
+    border-bottom: 1px solid #232c43;
+}
+pre {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    padding: 8px 10px;
+    margin-top: 0;
+    margin-bottom: 1cm;
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 7.5pt;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    tab-size: 4;
+}
+.line-num {
+    color: #6c757d;
+    user-select: none;
+    display: inline-block;
+    width: 3.5em;
+    text-align: right;
+    margin-right: 1em;
+    opacity: 0.6;
+}
+.stats-box {
+    background: #f0f4ff;
+    border: 1px solid #c8d6e5;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 0.5cm 0;
+    font-size: 9pt;
+}
+.stats-box strong { color: #0a0e18; }
+</style>
+</head>
+<body>
+""")
+
+    # Title page
+    parts.append(f"""
+<h1>Nexus Frontend</h1>
+<p class="subtitle">Complete Source Code Reference</p>
+<p class="subtitle">Generated {datetime.now().strftime('%Y-%m-%d %H:%M')} &bull; {len(files)} files</p>
+""")
+
+    # Stats
+    total_lines = 0
+    total_bytes = 0
+    file_info = []
+    for f in files:
+        content = f.read_text(encoding="utf-8", errors="replace")
+        lines = content.count("\n") + (1 if content and not content.endswith("\n") else 0)
+        total_lines += lines
+        total_bytes += len(content.encode("utf-8"))
+        rel = f.relative_to(FRONTEND)
+        file_info.append((f, rel, content, lines))
+
+    parts.append(f"""
+<div class="stats-box">
+    <strong>Project:</strong> nexus-frontend v1.9.0 &bull;
+    <strong>Files:</strong> {len(files)} &bull;
+    <strong>Lines:</strong> {total_lines:,} &bull;
+    <strong>Size:</strong> {total_bytes / 1024:.1f} KB
+</div>
+""")
+
+    # Table of contents
+    parts.append('<div class="toc"><h2>Table of Contents</h2>')
+    current_dir = None
+    for _, rel, _, lines in file_info:
+        parent = str(rel.parent) if str(rel.parent) != "." else "(root)"
+        if parent != current_dir:
+            current_dir = parent
+            parts.append(f'<div class="toc-section">{html.escape(parent)}/</div>')
+        parts.append(f'<div class="toc-entry">{html.escape(str(rel))} ({lines} lines)</div>')
+    parts.append('</div>')
+
+    # File contents
+    for f, rel, content, lines in file_info:
+        lang = lang_for(f)
+        size_kb = len(content.encode("utf-8")) / 1024
+
+        parts.append('<div class="file-section">')
+        parts.append(f'<div class="file-header">{html.escape(str(rel))}</div>')
+        parts.append(f'<div class="file-meta">{lang} &bull; {lines} lines &bull; {size_kb:.1f} KB</div>')
+
+        # Add line numbers
+        code_lines = content.rstrip("\n").split("\n")
+        numbered = []
+        for i, line in enumerate(code_lines, 1):
+            numbered.append(f'<span class="line-num">{i}</span>{html.escape(line)}')
+
+        parts.append(f'<pre>{"<br>".join(numbered)}</pre>')
+        parts.append('</div>')
+
+    parts.append("</body></html>")
+    return "".join(parts)
+
+
+def main():
+    files = collect_files()
+    print(f"Collected {len(files)} source files")
+
+    html_content = generate_html(files)
+    html_path = OUTPUT.with_suffix(".html")
+    html_path.write_text(html_content, encoding="utf-8")
+    print(f"HTML written to {html_path} ({html_path.stat().st_size / 1024:.0f} KB)")
+
+    # Try weasyprint for PDF
+    try:
+        from weasyprint import HTML
+        HTML(filename=str(html_path)).write_pdf(str(OUTPUT))
+        print(f"PDF written to {OUTPUT}")
+        return
+    except ImportError:
+        print("weasyprint not available, trying alternative...")
+
+    # Try pdfkit (wkhtmltopdf)
+    try:
+        import pdfkit
+        pdfkit.from_file(str(html_path), str(OUTPUT), options={
+            'page-size': 'A4',
+            'margin-top': '15mm',
+            'margin-bottom': '15mm',
+            'margin-left': '12mm',
+            'margin-right': '12mm',
+            'encoding': 'UTF-8',
+        })
+        print(f"PDF written to {OUTPUT}")
+        return
+    except (ImportError, Exception) as e:
+        print(f"pdfkit not available: {e}")
+
+    print(f"\nHTML file ready at: {html_path}")
+    print("Open it in a browser and use Ctrl+P → Save as PDF to create the PDF.")
+    print("Or install weasyprint: pip install weasyprint")
+
+
+if __name__ == "__main__":
+    main()
